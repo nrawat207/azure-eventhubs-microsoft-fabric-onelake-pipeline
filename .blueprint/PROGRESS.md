@@ -5,7 +5,8 @@
 | T02 | DONE | scripts/verify.sh, .gitattributes (LF for *.sh/*.py/*.bicep/*.json/*.yml/*.kql) | `bash scripts/verify.sh` → exit 0; syntax + contract checks ran; Bicep and .NET SKIP (not yet present). Note: CRLF in scripts broke WSL bash, fixed via .gitattributes |
 | T03 | DONE | infra/main.bicep, infra/modules/{monitoring,identity,registry,fabric-capacity,eventhubs,network,containerapp}.bicep, infra/env/{dev,uat,prod}.bicepparam | `az bicep build --file infra/main.bicep` → exit 0; `az bicep lint --file infra/main.bicep` → exit 0; `az bicep build-params` for dev, uat, prod → exit 0. Deploy NOT RUN (no Azure resources created). |
 | T04 | DONE | src/Producer/** (Configuration, Domain, Messaging, Telemetry, Health, Workers, Program.cs, appsettings.json, Dockerfile), .dockerignore | `dotnet build src\Producer\Producer.csproj -warnaserror --no-restore` → 0 warnings, 0 errors. Docker image build NOT RUN. |
-| T05-T14 | TODO | | |
+| T05 | DONE | tests/Producer.Tests/{Producer.Tests.csproj, TransactionGeneratorTests.cs, TokenBucketTests.cs} | `dotnet test tests\Producer.Tests\Producer.Tests.csproj` → Passed 10, Failed 0. Schema check uses JsonSchema.Net 9.7.3 against contracts/transaction.v1.schema.json. |
+| T06-T14 | TODO | | |
 
 ## Toolchain
 | Tool | Version / state |
