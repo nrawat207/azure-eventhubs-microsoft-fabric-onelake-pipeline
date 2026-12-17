@@ -1,0 +1,79 @@
+{
+  "sources": [
+    {
+      "name": "transactions-eventhub",
+      "type": "AzureEventHub",
+      "properties": {
+        "dataConnectionId": "{{EVENTHUB_CONNECTION_ID}}",
+        "consumerGroupName": "{{CONSUMER_GROUP}}",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      }
+    }
+  ],
+  "destinations": [
+    {
+      "name": "eventhouse-transactions",
+      "type": "Eventhouse",
+      "properties": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{KQL_DATABASE_ITEM_ID}}",
+        "databaseName": "{{KQL_DATABASE_NAME}}",
+        "tableName": "raw_transactions",
+        "mappingRuleName": "raw_transactions_json",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "transactions-stream"
+        }
+      ]
+    },
+    {
+      "name": "lakehouse-bronze",
+      "type": "Lakehouse",
+      "properties": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{LAKEHOUSE_ITEM_ID}}",
+        "schema": "",
+        "deltaTable": "bronze_transactions",
+        "minimumRows": 100000,
+        "maximumDurationInSeconds": 120,
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "transactions-stream"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "name": "transactions-stream",
+      "type": "DefaultStream",
+      "properties": {},
+      "inputNodes": [
+        {
+          "name": "transactions-eventhub"
+        }
+      ]
+    }
+  ],
+  "operators": [],
+  "compatibilityLevel": "1.0"
+}

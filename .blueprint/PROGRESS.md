@@ -7,7 +7,8 @@
 | T04 | DONE | src/Producer/** (Configuration, Domain, Messaging, Telemetry, Health, Workers, Program.cs, appsettings.json, Dockerfile), .dockerignore | `dotnet build src\Producer\Producer.csproj -warnaserror --no-restore` → 0 warnings, 0 errors. Docker image build NOT RUN. |
 | T05 | DONE | tests/Producer.Tests/{Producer.Tests.csproj, TransactionGeneratorTests.cs, TokenBucketTests.cs} | `dotnet test tests\Producer.Tests\Producer.Tests.csproj` → Passed 10, Failed 0. Schema check uses JsonSchema.Net 9.7.3 against contracts/transaction.v1.schema.json. |
 | T06 | DONE | fabric/kql/01_tables.kql, fabric/kql/02_dedup_view.kql, fabric/kql/03_onelake_availability.kql, fabric/notebooks/silver_transactions.py | Files reviewed against Learn: `.create-or-alter materialized-view ... on table` with `arg_max(eventTimeUtc, *)` (Learn example); `.alter table ... policy mirroring` (Learn mirroring policy page). `python -m py_compile` on the notebook → OK. KQL NOT RUN (no Eventhouse). Notebook NOT RUN (no Lakehouse). |
-| T07-T14 | TODO | | |
+| T07 | DONE | scripts/fabric/deploy_fabric.py, fabric/eventstream/eventstream.template.json, scripts/assign_roles.sh, scripts/teardown.sh | `python -m py_compile scripts/fabric/deploy_fabric.py` → OK; `python scripts/fabric/deploy_fabric.py --dry-run` (no credentials) → exit 0, renders template and KQL statements; `bash scripts/assign_roles.sh ... --dry-run` → exit 0; `bash scripts/teardown.sh --resource-group rg --dry-run` → exit 0; teardown without `--yes` → exit 2; template JSON parses. Live Fabric deploy NOT RUN (no Fabric capacity or identity). |
+| T08-T14 | TODO | | |
 
 ## Toolchain
 | Tool | Version / state |
@@ -27,6 +28,8 @@
 - Fabric REST endpoints (workspaces, assignToCapacity, provisionIdentity, eventhouses, kqlDatabases, lakehouses, eventstreams, connections) are not yet verified.
 - KQL: `.create-or-alter table ... ingestion json mapping` is not fetched from Learn (the Learn mapping-commands page returned 404); syntax is from memory. Materialized view and `.alter table policy mirroring` are verified.
 - Silver notebook assumes bronze_transactions has the contract column names. The Eventstream Lakehouse destination's column layout is not verified.
+- T07 (Fabric REST, verified on Learn): provisionIdentity, eventstreams with InlineBase64 parts, assignToCapacity, DELETE workspace, eventhouses, items (Lakehouse). Not verified: Eventhouse destination property names in eventstream.template.json (the template's shape is a best guess); the `items?type=` filter; KQL database path (`/workspaces/{id}/kqlDatabases`, the page's exact path was not confirmed) and GET response `properties.queryServiceUri`; Kusto token scope `https://kusto.kusto.windows.net/.default`; the LRO `/result` suffix; `updateDefinition` path; provisionIdentity response field `servicePrincipalId`.
+- T07 Event Hubs role name "Azure Event Hubs Data Receiver" is used by name in assign_roles.sh, so no GUID is needed.
 
 ## Needs owner input
 - Event Hubs consumer-lag alert: Event Hubs has no native consumer-lag metric, so it is not implemented.
