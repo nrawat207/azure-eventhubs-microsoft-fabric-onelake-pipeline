@@ -1,0 +1,9 @@
+// Turns on OneLake availability (Delta Lake copy) for raw_transactions.
+// The Fabric portal does the same thing through Availability = Enabled in the OneLake section of the
+// details pane. This command is the scripted equivalent. It creates a mirroring policy on the table.
+// Run after 01_tables.kql. .alter overwrites the policy, so re-running is safe.
+// TargetLatencyInMinutes must be between 5 and 180 (per the mirroring policy docs).
+
+.alter table raw_transactions policy mirroring
+    dataformat = parquet
+    with (IsEnabled = true, TargetLatencyInMinutes = 5)

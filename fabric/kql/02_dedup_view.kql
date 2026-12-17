@@ -1,0 +1,9 @@
+// Deduplicated view of raw_transactions: one row per transactionId, the latest eventTimeUtc wins.
+// Delivery is at-least-once, so duplicates can exist in raw_transactions; query this view for counts.
+// Run after 01_tables.kql. .create-or-alter is idempotent.
+
+.create-or-alter materialized-view transactions_dedup on table raw_transactions
+{
+    raw_transactions
+    | summarize arg_max(eventTimeUtc, *) by transactionId
+}

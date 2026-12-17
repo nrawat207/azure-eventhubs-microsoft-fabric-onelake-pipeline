@@ -1,0 +1,30 @@
+// Hot-path table for the Eventhouse KQL database. Columns mirror contracts/transaction.v1.schema.json.
+// Run in the KQL database (Eventhouse). Re-running is safe: .create-merge and .create-or-alter are idempotent.
+
+.create-merge table raw_transactions (
+    schemaVersion: string,
+    transactionId: string,
+    eventTimeUtc: datetime,
+    accountToken: string,
+    merchantId: string,
+    amountMinor: long,
+    currency: string,
+    channel: string,
+    status: string,
+    countryCode: string
+)
+
+// Maps the JSON body sent by the Eventstream to the table columns.
+.create-or-alter table raw_transactions ingestion json mapping "raw_transactions_json"
+'['
+'  { "column": "schemaVersion", "path": "$.schemaVersion", "datatype": "string" },'
+'  { "column": "transactionId", "path": "$.transactionId", "datatype": "string" },'
+'  { "column": "eventTimeUtc", "path": "$.eventTimeUtc", "datatype": "datetime" },'
+'  { "column": "accountToken", "path": "$.accountToken", "datatype": "string" },'
+'  { "column": "merchantId", "path": "$.merchantId", "datatype": "string" },'
+'  { "column": "amountMinor", "path": "$.amountMinor", "datatype": "long" },'
+'  { "column": "currency", "path": "$.currency", "datatype": "string" },'
+'  { "column": "channel", "path": "$.channel", "datatype": "string" },'
+'  { "column": "status", "path": "$.status", "datatype": "string" },'
+'  { "column": "countryCode", "path": "$.countryCode", "datatype": "string" }'
+']'
