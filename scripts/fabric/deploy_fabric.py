@@ -294,6 +294,8 @@ def deploy(args: argparse.Namespace) -> None:
             "workspaceIdentityObjectId": identity.get("servicePrincipalId") if isinstance(identity, dict) else None,
             "eventhouseId": eventhouse["id"],
             "kqlDatabaseItemId": kql_database["id"],
+            "kqlDatabaseName": args.kql_database_name,
+            "queryServiceUri": query_uri,
             "lakehouseItemId": lakehouse["id"],
         }
         Path(args.outputs).write_text(json.dumps(outputs, indent=2), encoding="utf-8")

@@ -1,0 +1,26 @@
+# Runs on every pull request and on main. Makes no Azure calls.
+jobs:
+  - job: Validate
+    displayName: Lint, unit tests and contract checks
+    steps:
+      - checkout: self
+
+      - task: UsePythonVersion@0
+        displayName: Use Python 3.12
+        inputs:
+          versionSpec: '3.12'
+
+      - task: UseDotNet@2
+        displayName: Use .NET SDK 10
+        inputs:
+          packageType: sdk
+          version: '10.0.x'
+
+      - script: |
+          set -euo pipefail
+          az bicep install --version v0.46.1
+          az bicep version
+        displayName: Install pinned Bicep
+
+      - script: bash scripts/verify.sh
+        displayName: Run local checks

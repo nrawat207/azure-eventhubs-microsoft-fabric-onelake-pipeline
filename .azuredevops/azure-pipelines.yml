@@ -1,0 +1,52 @@
+# Pull requests run Validate only. Pushes to main deploy dev, then uat, then prod.
+# Each environment is bound to an Azure DevOps Environment (uat and prod carry approval checks)
+# and reads its settings from variable group bfsi-<env>. See docs/setup-guide.md.
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+stages:
+  - stage: Validate
+    displayName: Validate
+    jobs:
+      - template: templates/validate.yml
+
+  - stage: Dev
+    displayName: Deploy dev
+    dependsOn: Validate
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - template: templates/deploy-environment.yml
+        parameters:
+          environmentName: dev
+          bicepParamFile: infra/env/dev.bicepparam
+
+  - stage: Uat
+    displayName: Deploy uat
+    dependsOn: Dev
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - template: templates/deploy-environment.yml
+        parameters:
+          environmentName: uat
+          bicepParamFile: infra/env/uat.bicepparam
+
+  - stage: Prod
+    displayName: Deploy prod
+    dependsOn: Uat
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - template: templates/deploy-environment.yml
+        parameters:
+          environmentName: prod
+          bicepParamFile: infra/env/prod.bicepparam

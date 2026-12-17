@@ -1,0 +1,144 @@
+# One deployment job per environment. Using a single job keeps the Azure DevOps
+# Environment approval to one prompt per stage. Steps run in this order:
+# what-if, infra deploy, image build, image pointer update, Fabric items, workspace roles, smoke.
+# Values passed between steps are set with task.setvariable.
+parameters:
+  - name: environmentName
+    type: string
+  - name: bicepParamFile
+    type: string
+
+jobs:
+  - deployment: Deploy
+    displayName: Deploy ${{ parameters.environmentName }}
+    environment: bfsi-${{ parameters.environmentName }}
+    variables:
+      - group: bfsi-${{ parameters.environmentName }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+
+            - task: UsePythonVersion@0
+              displayName: Use Python 3.12
+              inputs:
+                versionSpec: '3.12'
+
+            - task: AzureCLI@2
+              displayName: Infra what-if
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  az bicep install --version v0.46.1
+                  az group create --name "$RESOURCE_GROUP" --location "$LOCATION" --only-show-errors -o none
+                  az deployment group what-if \
+                    --resource-group "$RESOURCE_GROUP" \
+                    --name "bfsi-$BUILD_BUILDID" \
+                    --parameters "${{ parameters.bicepParamFile }}" \
+                    --no-pretty-print
+
+            - task: AzureCLI@2
+              displayName: Infra deploy
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  out="$AGENT_TEMPDIRECTORY/infra-outputs.json"
+                  az deployment group create \
+                    --resource-group "$RESOURCE_GROUP" \
+                    --name "bfsi-$BUILD_BUILDID" \
+                    --parameters "${{ parameters.bicepParamFile }}" \
+                    --query properties.outputs -o json > "$out"
+                  echo "##vso[task.setvariable variable=REGISTRY_LOGIN_SERVER]$(jq -r '.registryLoginServer.value' "$out")"
+                  echo "##vso[task.setvariable variable=PRODUCER_APP_NAME]$(jq -r '.producerAppName.value' "$out")"
+                  echo "##vso[task.setvariable variable=EVENTHUBS_NAMESPACE_NAME]$(jq -r '.eventHubsNamespaceFqdn.value' "$out" | cut -d. -f1)"
+
+            - task: AzureCLI@2
+              displayName: Build producer image in ACR
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  registry="${REGISTRY_LOGIN_SERVER%%.*}"
+                  # Build context is the repo root because the Dockerfile copies shared paths.
+                  az acr build --registry "$registry" --image "producer:$BUILD_BUILDID" \
+                    --file src/Producer/Dockerfile .
+
+            - task: AzureCLI@2
+              displayName: Point producer app at the built image
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  # The Bicep default is a placeholder image, so the app is re-pointed after every infra deploy.
+                  az containerapp update --name "$PRODUCER_APP_NAME" --resource-group "$RESOURCE_GROUP" \
+                    --image "$REGISTRY_LOGIN_SERVER/producer:$BUILD_BUILDID" -o none
+
+            - task: AzureCLI@2
+              displayName: Deploy Fabric items
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  python -m pip install --quiet "azure-identity>=1.19,<2"
+                  args=(--capacity-id "$FABRIC_CAPACITY_ID" --outputs "$AGENT_TEMPDIRECTORY/fabric-outputs.json")
+                  if [ -n "${EVENTHUB_CONNECTION_ID:-}" ]; then
+                    args+=(--eventhub-connection-id "$EVENTHUB_CONNECTION_ID")
+                  fi
+                  python scripts/fabric/deploy_fabric.py "${args[@]}"
+
+            - task: AzureCLI@2
+              displayName: Assign Event Hubs roles to workspace identity
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  principal="$(jq -r '.workspaceIdentityObjectId // empty' "$AGENT_TEMPDIRECTORY/fabric-outputs.json")"
+                  if [ -z "$principal" ]; then
+                    echo "workspaceIdentityObjectId missing from fabric-outputs.json" >&2
+                    exit 1
+                  fi
+                  scripts/assign_roles.sh --resource-group "$RESOURCE_GROUP" \
+                    --namespace "$EVENTHUBS_NAMESPACE_NAME" --principal-id "$principal"
+
+            - task: AzureCLI@2
+              displayName: Smoke - producer running and reconcile
+              inputs:
+                azureSubscription: $(AZURE_SERVICE_CONNECTION)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  # The Bicep default keeps zero replicas. The smoke run needs one.
+                  az containerapp update --name "$PRODUCER_APP_NAME" --resource-group "$RESOURCE_GROUP" \
+                    --min-replicas 1 --max-replicas 1 -o none
+                  running=0
+                  for _ in $(seq 1 30); do
+                    running="$(az containerapp replica list --name "$PRODUCER_APP_NAME" --resource-group "$RESOURCE_GROUP" --query "length(@)" -o tsv)"
+                    if [ "$running" -ge 1 ]; then break; fi
+                    sleep 20
+                  done
+                  if [ "$running" -lt 1 ]; then
+                    echo "producer has no running replica after 10 minutes" >&2
+                    exit 1
+                  fi
+                  if [ "${RUN_RECONCILE:-false}" = "true" ]; then
+                    python tests/e2e/reconcile.py \
+                      --kql-uri "$(jq -r '.queryServiceUri' "$AGENT_TEMPDIRECTORY/fabric-outputs.json")" \
+                      --database "$(jq -r '.kqlDatabaseName' "$AGENT_TEMPDIRECTORY/fabric-outputs.json")" \
+                      --minutes 10
+                  fi
