@@ -2,7 +2,8 @@
 | ID | Status (TODO/DONE/BLOCKED) | Files | Check and result |
 |---|---|---|---|
 | T01 | DONE | LICENSE, .gitignore, contracts/transaction.v1.schema.json, contracts/samples/*.json, scripts/validate_contracts.py | `.venv\Scripts\python.exe scripts\validate_contracts.py` → passed (3 valid accepted, 1 invalid rejected) |
-| T02-T14 | TODO | | |
+| T02 | DONE | scripts/verify.sh, .gitattributes (LF for *.sh/*.py/*.bicep/*.json/*.yml/*.kql) | `bash scripts/verify.sh` → exit 0; syntax + contract checks ran; Bicep and .NET SKIP (not yet present). Note: CRLF in scripts broke WSL bash, fixed via .gitattributes |
+| T03-T14 | TODO | | |
 
 ## Toolchain
 | Tool | Version / state |
