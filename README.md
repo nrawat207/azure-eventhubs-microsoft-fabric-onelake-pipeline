@@ -80,8 +80,12 @@ git clone https://github.com/<your-username>/azure-eventhubs-microsoft-fabric-on
 cd azure-eventhubs-microsoft-fabric-onelake-pipeline
 az login
 azd auth login
+azd env new dev
+azd env set FABRIC_CAPACITY_ID <capacity-guid>        # Fabric capacity object ID (from the Fabric admin portal)
+azd env set FABRIC_ADMIN_UPN <admin-upn>
 azd up
 ```
+Set `FABRIC_CAPACITY_ID` and `FABRIC_ADMIN_UPN` before `azd up`. The post-provision hook fails without them.
 Some Fabric steps may need a one-time portal action; see [`docs/runbooks/`](docs/runbooks/).
 
 ### Option B: Azure DevOps

@@ -325,7 +325,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         default=os.environ.get("EVENTHUB_CONNECTION_ID"),
         help="Fabric connection id for the Event Hubs source (created in the portal)",
     )
-    parser.add_argument("--consumer-group", default="$Default")
+    parser.add_argument(
+        "--consumer-group",
+        default="fabric-eventstream",
+        help="Dedicated consumer group for Fabric; must not be $Default",
+    )
     parser.add_argument("--outputs", help="Write item ids (no secrets) to this JSON file")
     parser.add_argument("--dry-run", action="store_true", help="Print the plan without calling Fabric")
     parser.add_argument("--teardown", action="store_true", help="Delete the Fabric workspace")

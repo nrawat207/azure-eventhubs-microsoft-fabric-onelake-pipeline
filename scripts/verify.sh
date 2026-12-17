@@ -58,10 +58,18 @@ else
 fi
 
 step ".NET build and test"
-if have dotnet && [[ -f src/Producer/Producer.csproj ]]; then
-  dotnet build src/Producer/Producer.csproj -warnaserror --nologo
+DOTNET=""
+for candidate in dotnet dotnet.exe; do
+  if have "$candidate"; then DOTNET="$candidate"; break; fi
+done
+if [[ -n "$DOTNET" && -f src/Producer/Producer.csproj ]]; then
+  # A Windows dotnet.exe (reached from WSL) needs native project paths.
+  native() {
+    if [[ "$DOTNET" == *.exe ]] && have wslpath; then wslpath -w "$1"; else printf '%s' "$1"; fi
+  }
+  "$DOTNET" build "$(native src/Producer/Producer.csproj)" -warnaserror --nologo
   if [[ -d tests/Producer.Tests ]]; then
-    dotnet test tests/Producer.Tests/Producer.Tests.csproj --nologo
+    "$DOTNET" test "$(native tests/Producer.Tests/Producer.Tests.csproj)" --nologo
   fi
 else
   skip "dotnet or src/Producer/Producer.csproj not available"
