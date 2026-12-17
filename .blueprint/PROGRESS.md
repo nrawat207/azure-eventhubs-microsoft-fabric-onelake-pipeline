@@ -11,7 +11,8 @@
 | T08 | DONE | .azuredevops/azure-pipelines.yml, .azuredevops/templates/validate.yml, .azuredevops/templates/deploy-environment.yml | YAML parses (PyYAML, all 3 files); every referenced script, bicepparam and Dockerfile path exists except tests/e2e/reconcile.py (T10). Pipeline NOT RUN (no Azure DevOps project or service connection). Design: one deployment job per env so each Environment approval is one prompt; infra deploys before the ACR build, then the app is pointed at the new image. |
 | T09 | DONE | azure.yaml, infra/main.bicepparam, scripts/azd-postprovision.sh | Referenced paths exist (src/Producer, Dockerfile, infra, main.bicep, main.bicepparam, deploy_fabric.py, assign_roles.sh). YAML parses. azd-postprovision.sh passes `bash -n`. `az bicep build-params` on infra/main.bicepparam passes (offline). `azd up` NOT RUN (creates real Azure resources; needs owner approval). azd `resourceName` is set explicitly because main.bicep has no `azd-service-name` tag. |
 | T10 | DONE | tests/e2e/reconcile.py | py_compile passes; `--help` exits 0; offline check of evaluate() and build_query() with a fake Kusto payload passed. Live run NOT RUN (needs a running Eventhouse with data). Reports stored rows, distinct transactionId, duplicates, p95 ingest latency (eventTimeUtc to ingestion_time()) and, when `--sent` is given, missing events. Pipeline smoke step does not pass `--sent`. |
-| T11-T14 | TODO | | |
+| T11 | DONE | docs/adr/0001-ingestion-path.md … 0011-capacity-and-cost.md | Check: every ADR has Context, Options (2+ with trade-offs), Decision, Consequences and Revisit when (grep: 5 headings in each of 11 files). Relative ADR cross-links point to existing files. Facts checked against infra/, src/Producer, fabric/ and .azuredevops/. No price figures. Docs-only: no build or test run needed. |
+| T12-T14 | TODO | | |
 
 ## Toolchain
 | Tool | Version / state |
@@ -38,6 +39,8 @@
 - T09 azd (Learn-verified schema for azure.yaml fields): `hooks.shell: sh` on Windows needs a POSIX shell on PATH (Git Bash or WSL); not verified here. azd uses `infra/main.bicepparam` automatically and `readEnvironmentVariable` works in it (web search, not run). `docker.context: ../..` is relative to the service path; not run.
 - T10 Kusto REST v1 `/v1/rest/query` response shape (`Tables`, `PrimaryResult`), `ingestion_time()` and `datetime_diff('millisecond', ...)` in KQL, and the Kusto token scope for a Fabric Eventhouse: not checked on Learn in this session.
 - T08 Azure Pipelines macros: `$(...)` shell substitution inside inline scripts should be safe because it only expands defined variable names. Not run.
+
+- T11 ADRs (Learn not checked): Event Hubs Standard per-TU limits and Geo-DR availability (ADR 0002, 0010); OneLake availability latency 5–180 min (ADR 0004); workspace identity is preview (ADR 0005); Eventstream Eventhouse destination is preview (ADR 0001). ADR status is "Accepted"; owner may prefer "Proposed".
 
 ## Needs owner input
 - Event Hubs consumer-lag alert: Event Hubs has no native consumer-lag metric, so it is not implemented.
