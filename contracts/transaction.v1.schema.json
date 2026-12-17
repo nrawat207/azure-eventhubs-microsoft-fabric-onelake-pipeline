@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nrawat207/azure-eventhubs-microsoft-fabric-onelake-pipeline/contracts/transaction.v1.schema.json",
+  "title": "BFSI synthetic transaction event (v1)",
+  "description": "Event published to Azure Event Hubs. Synthetic data only. accountToken is a hash, never a real account number. Serialized size must stay under about 1 KB. Partition key is accountToken.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "transactionId",
+    "eventTimeUtc",
+    "accountToken",
+    "merchantId",
+    "amountMinor",
+    "currency",
+    "channel",
+    "status",
+    "countryCode"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Contract version. Must equal 1.0 for this schema.",
+      "const": "1.0"
+    },
+    "transactionId": {
+      "description": "GUID that identifies the transaction. Downstream deduplication key.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "eventTimeUtc": {
+      "description": "Business event time in UTC, RFC 3339 with a Z suffix.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?Z$"
+    },
+    "accountToken": {
+      "description": "Hex SHA-256 of a synthetic account identifier. Partition key.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "merchantId": {
+      "description": "Synthetic merchant identifier.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "amountMinor": {
+      "description": "Amount in the currency's minor units (for example paise or cents). Integer, never a float.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999999999
+    },
+    "currency": {
+      "description": "ISO 4217 alphabetic code.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "channel": {
+      "description": "Payment channel.",
+      "type": "string",
+      "enum": ["UPI", "CARD", "NEFT", "IMPS", "ATM"]
+    },
+    "status": {
+      "description": "Authorisation outcome. Values are an assumption for this reference architecture; confirm with the data owner.",
+      "type": "string",
+      "enum": ["APPROVED", "DECLINED", "PENDING", "REVERSED"]
+    },
+    "countryCode": {
+      "description": "ISO 3166-1 alpha-2 country code.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    }
+  }
+}

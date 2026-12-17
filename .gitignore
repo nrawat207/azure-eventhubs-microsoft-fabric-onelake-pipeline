@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Bicep and Azure tooling
+*.arm.json
+.azure/
+azd-env/
+
+# Local secrets and settings. Never commit credentials.
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+local.settings.json
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Run output
+run-summary*.json
+*.log
