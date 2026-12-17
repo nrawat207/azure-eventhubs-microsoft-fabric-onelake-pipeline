@@ -1,0 +1,33 @@
+# Azure Developer CLI entry point. Use it for a dev environment:
+#   azd env new dev
+#   azd env set FABRIC_CAPACITY_ID <capacity-guid>
+#   azd env set FABRIC_ADMIN_UPN <admin-upn>
+#   azd up
+# uat and prod are deployed by .azuredevops/azure-pipelines.yml with the same scripts.
+name: bfsi-transaction-pipeline
+
+metadata:
+  template: azure-eventhubs-microsoft-fabric-onelake-pipeline
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  producer:
+    project: ./src/Producer
+    language: docker
+    host: containerapp
+    resourceName: bfsitxn-dev-producer
+    docker:
+      path: ./Dockerfile
+      context: ../..
+      remoteBuild: true
+
+hooks:
+  postprovision:
+    shell: sh
+    run: bash ./scripts/azd-postprovision.sh
+    continueOnError: false
+    interactive: false

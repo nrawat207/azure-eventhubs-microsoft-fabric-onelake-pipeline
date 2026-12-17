@@ -9,7 +9,8 @@
 | T06 | DONE | fabric/kql/01_tables.kql, fabric/kql/02_dedup_view.kql, fabric/kql/03_onelake_availability.kql, fabric/notebooks/silver_transactions.py | Files reviewed against Learn: `.create-or-alter materialized-view ... on table` with `arg_max(eventTimeUtc, *)` (Learn example); `.alter table ... policy mirroring` (Learn mirroring policy page). `python -m py_compile` on the notebook → OK. KQL NOT RUN (no Eventhouse). Notebook NOT RUN (no Lakehouse). |
 | T07 | DONE | scripts/fabric/deploy_fabric.py, fabric/eventstream/eventstream.template.json, scripts/assign_roles.sh, scripts/teardown.sh | `python -m py_compile scripts/fabric/deploy_fabric.py` → OK; `python scripts/fabric/deploy_fabric.py --dry-run` (no credentials) → exit 0, renders template and KQL statements; `bash scripts/assign_roles.sh ... --dry-run` → exit 0; `bash scripts/teardown.sh --resource-group rg --dry-run` → exit 0; teardown without `--yes` → exit 2; template JSON parses. Live Fabric deploy NOT RUN (no Fabric capacity or identity). |
 | T08 | DONE | .azuredevops/azure-pipelines.yml, .azuredevops/templates/validate.yml, .azuredevops/templates/deploy-environment.yml | YAML parses (PyYAML, all 3 files); every referenced script, bicepparam and Dockerfile path exists except tests/e2e/reconcile.py (T10). Pipeline NOT RUN (no Azure DevOps project or service connection). Design: one deployment job per env so each Environment approval is one prompt; infra deploys before the ACR build, then the app is pointed at the new image. |
-| T08-T14 | TODO | | |
+| T09 | DONE | azure.yaml, infra/main.bicepparam, scripts/azd-postprovision.sh | Referenced paths exist (src/Producer, Dockerfile, infra, main.bicep, main.bicepparam, deploy_fabric.py, assign_roles.sh). YAML parses. azd-postprovision.sh passes `bash -n`. `az bicep build-params` on infra/main.bicepparam passes (offline). `azd up` NOT RUN (creates real Azure resources; needs owner approval). azd `resourceName` is set explicitly because main.bicep has no `azd-service-name` tag. |
+| T10-T14 | TODO | | |
 
 ## Toolchain
 | Tool | Version / state |
@@ -33,6 +34,7 @@
 - T07 Event Hubs role name "Azure Event Hubs Data Receiver" is used by name in assign_roles.sh, so no GUID is needed.
 - T08 (Azure DevOps, not checked on Learn): task majors AzureCLI@2, UsePythonVersion@0, UseDotNet@2; `ubuntu-24.04` image label; `az bicep install --version v0.46.1`; `az deployment group what-if --parameters <file>.bicepparam` without `--template-file`; `az containerapp replica list`; `az acr build`; `##vso[task.setvariable]` output variables.
 - T08 Container Apps CLI extension is not pinned. The hosted image's version is used.
+- T09 azd (Learn-verified schema for azure.yaml fields): `hooks.shell: sh` on Windows needs a POSIX shell on PATH (Git Bash or WSL); not verified here. azd uses `infra/main.bicepparam` automatically and `readEnvironmentVariable` works in it (web search, not run). `docker.context: ../..` is relative to the service path; not run.
 - T08 Azure Pipelines macros: `$(...)` shell substitution inside inline scripts should be safe because it only expands defined variable names. Not run.
 
 ## Needs owner input
